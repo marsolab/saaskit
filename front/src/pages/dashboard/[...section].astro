@@ -1,0 +1,29 @@
+---
+import Account from '../../components/Account';
+import Layout from '../../layouts/Layout.astro';
+
+export function getStaticPaths() {
+  return [
+    { params: { section: undefined }, props: { section: 'overview' as const } },
+    { params: { section: 'profile' }, props: { section: 'profile' as const } },
+  ];
+}
+
+const key = import.meta.env.PUBLIC_CLERK_PUBLISHABLE_KEY;
+---
+
+<Layout
+  title={Astro.props.section === 'profile' ? 'Profile · Back office' : 'Overview · Back office'}
+>
+  <div class="grid min-h-svh place-items-center">
+    {
+      key ? (
+        <Account publishableKey={key} section={Astro.props.section} client:only="react">
+          <p slot="fallback">Loading sign-in…</p>
+        </Account>
+      ) : (
+        <p>Sign-in is unavailable. Configure the Clerk publishable key to enable it.</p>
+      )
+    }
+  </div>
+</Layout>

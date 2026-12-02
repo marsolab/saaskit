@@ -1,24 +1,29 @@
 // Package api wires the saaskit HTTP and gRPC listeners together into a
-// single server, mounting the authkinde transport when Kinde credentials are
-// configured.
+// single server.
 package api
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
 
+	"github.com/go-chi/cors"
 	"github.com/heartwilltell/hc"
 	"github.com/marsolab/servekit"
+	"github.com/marsolab/servekit/authkit/oauthkit/clerk"
 	"github.com/marsolab/servekit/grpckit"
 	"github.com/marsolab/servekit/httpkit"
 
-	"github.com/marsolab/saaskit/back/internal/api/service/authkinde"
 	"github.com/marsolab/saaskit/back/internal/config"
 )
 
-// New creates a new API server. The authkinde transport is only mounted when
-// Kinde credentials are configured; otherwise the server still boots so local
-// development can run against a Kinde-less stack.
+const clerkRequestTimeout = 10 * time.Second
+
+// New creates a new API server.
 func New(cfg *config.Config, logger *slog.Logger) (servekit.Listener, error) {
 	checker := hc.NewMultiServiceChecker(hc.NewServiceReport())
 	server := servekit.NewServer(logger)
@@ -40,19 +45,33 @@ func New(cfg *config.Config, logger *slog.Logger) (servekit.Listener, error) {
 		return nil, fmt.Errorf("create HTTP listener: %w", err)
 	}
 
-	if kindeCfg := cfg.Kinde(); kindeCfg.Domain != "" {
-		authSvc, authErr := authkinde.NewService(kindeCfg)
-		if authErr != nil {
-			return nil, fmt.Errorf("build authkinde service: %w", authErr)
+	if cfg.ClerkSecretKey != "" {
+		origin, err := url.Parse(cfg.FrontendOrigin)
+		if err != nil {
+			return nil, errors.New("invalid FRONTEND_ORIGIN")
 		}
 
-		authTransport := authkinde.NewTransportHTTP(authSvc, logger, authkinde.TransportOptions{
-			CookieDomain: kindeCfg.CookieDomain,
-		})
+		if cfg.FrontendOrigin != origin.Scheme+"://"+origin.Host || (origin.Scheme != "http" && origin.Scheme != "https") ||
+			origin.Hostname() == "" || strings.Contains(cfg.FrontendOrigin, "*") {
+			return nil, errors.New("FRONTEND_ORIGIN must be an exact HTTP or HTTPS origin")
+		}
 
-		listenerHTTP.Mount("/v1/auth", authTransport)
+		client, err := clerk.NewClient(clerk.Config{
+			SecretKey:         cfg.ClerkSecretKey,
+			AuthorizedParties: []string{cfg.FrontendOrigin},
+			HTTPClient:        &http.Client{Timeout: clerkRequestTimeout},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("configure Clerk: %w", err)
+		}
+
+		listenerHTTP.Mount("/v1/auth", authRoutes(client), httpkit.CORSMiddleware(cors.Options{
+			AllowedOrigins: []string{cfg.FrontendOrigin},
+			AllowedMethods: []string{http.MethodGet},
+			AllowedHeaders: []string{"Authorization"},
+		}))
 	} else {
-		logger.Warn("authkinde: Kinde domain not configured, auth routes are not mounted")
+		logger.Warn("CLERK_SECRET_KEY is missing, authentication routes are disabled")
 	}
 
 	server.RegisterListener("http", listenerHTTP)

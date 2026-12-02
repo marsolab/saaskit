@@ -1,0 +1,75 @@
+[tools]
+go = "1.26"
+bun = "1.4.5"
+golangci-lint = "2.12.2"
+
+[tasks.hooks]
+description = "Configure Git to load hooks from .githooks"
+run = """
+git config core.hooksPath .githooks
+echo "Git hooks enabled: core.hooksPath -> .githooks"
+"""
+
+[tasks.format]
+depends = ["format-ui", "format-go"]
+
+[tasks.format-ui]
+dir = "front"
+run = "bun run format"
+
+[tasks.format-go]
+dir = "back"
+run = "golangci-lint fmt ./..."
+
+[tasks.format-check]
+depends = ["format-check-ui", "format-check-go"]
+
+[tasks.format-check-ui]
+dir = "front"
+run = "bun run format:check"
+
+[tasks.format-check-go]
+dir = "back"
+run = "golangci-lint fmt --diff ./..."
+
+[tasks.lint]
+depends = ["lint-ui", "lint-go"]
+
+[tasks.lint-ui]
+dir = "front"
+run = "bun run lint"
+
+[tasks.lint-go]
+dir = "back"
+run = "golangci-lint run ./..."
+
+[tasks.test]
+depends = ["test-ui", "test-go"]
+
+[tasks.test-ui]
+dir = "front"
+run = "bun run test"
+
+[tasks.test-go]
+dir = "back"
+run = "go test -race -cover ./..."
+
+[tasks.build]
+depends = ["build-ui", "build-go"]
+
+[tasks.build-darwin]
+depends = ["build-ui", "build-go-darwin"]
+
+[tasks.build-ui]
+dir = "front"
+run = "bun run build"
+
+[tasks.build-go]
+dir = "back"
+env = { CGO_ENABLED = "0", GOOS = "linux", GOARCH = "amd64" }
+run = 'go build -ldflags="-s -w" -o ../api ./cmd/api'
+
+[tasks.build-go-darwin]
+dir = "back"
+env = { CGO_ENABLED = "0", GOOS = "darwin", GOARCH = "arm64" }
+run = 'go build -ldflags="-s -w" -o ../api ./cmd/api'
