@@ -1,11 +1,20 @@
 ---
-import Welcome from '../components/Welcome.astro';
+import Account from '../components/Account';
 import Layout from '../layouts/Layout.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const key = import.meta.env.PUBLIC_CLERK_PUBLISHABLE_KEY;
 ---
 
 <Layout>
-  <Welcome />
+  <main class="bg-muted/30 grid min-h-svh place-items-center px-4">
+    {
+      key ? (
+        <Account publishableKey={key} client:only="react">
+          <p slot="fallback">Loading sign-in…</p>
+        </Account>
+      ) : (
+        <p>Sign-in is unavailable. Configure the Clerk publishable key to enable it.</p>
+      )
+    }
+  </main>
 </Layout>
