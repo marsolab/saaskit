@@ -1,10 +1,14 @@
-import { ClerkProvider, SignIn, SignOutButton, useAuth } from '@clerk/react';
+import { ClerkProvider, SignIn, SignOutButton, useAuth, useClerk } from '@clerk/react';
 import { useEffect, useState } from 'react';
+
+import { Dashboard } from './Dashboard';
+import type { Section } from './nav-main';
 
 const apiOrigin =
   import.meta.env.PUBLIC_API_ORIGIN ?? (import.meta.env.DEV ? 'http://localhost:8080' : '');
 
-function Profile({ retry }: { retry: () => void }) {
+function Profile({ retry, section }: { retry: () => void; section: Section }) {
+  const { signOut } = useClerk();
   const { getToken } = useAuth();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -33,6 +37,7 @@ function Profile({ retry }: { retry: () => void }) {
     return () => controller.abort();
   }, [getToken]);
 
+  if (email) return <Dashboard section={section} email={email} onSignOut={() => void signOut()} />;
   return (
     <section className="bg-card grid w-full max-w-sm gap-5 rounded-xl border p-8">
       <h1 className="text-xl font-semibold">Your account</h1>
@@ -51,21 +56,31 @@ function Profile({ retry }: { retry: () => void }) {
   );
 }
 
-function Session() {
+function Session({ section }: { section: Section }) {
   const { isLoaded, isSignedIn, sessionId } = useAuth();
   const [attempt, setAttempt] = useState(0);
   if (!isLoaded) return <output>Loading sign-in…</output>;
   return isSignedIn ? (
-    <Profile key={`${sessionId}-${attempt}`} retry={() => setAttempt((value) => value + 1)} />
+    <Profile
+      section={section}
+      key={`${sessionId}-${attempt}`}
+      retry={() => setAttempt((value) => value + 1)}
+    />
   ) : (
     <SignIn routing="hash" withSignUp />
   );
 }
 
-export default function Account({ publishableKey }: { publishableKey: string }) {
+export default function Account({
+  publishableKey,
+  section,
+}: {
+  publishableKey: string;
+  section: Section;
+}) {
   return (
     <ClerkProvider publishableKey={publishableKey} afterSignOutUrl="/">
-      <Session />
+      <Session section={section} />
     </ClerkProvider>
   );
 }

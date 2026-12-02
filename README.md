@@ -53,7 +53,11 @@ cd front
 mise exec -- bun run dev
 ```
 
-Open `http://localhost:4321`, enter your email, and submit the code Clerk sends you. The starter displays the primary email returned by `GET /v1/auth/me`. Use **Sign out** to end the session. The API listens on port 8080 by default.
+Open `http://localhost:4321`, enter your email, and submit the code Clerk sends you. After sign-in, the starter opens the back office at `/dashboard/`. The Profile page displays the primary email returned by `GET /v1/auth/me`. Open the account menu to sign out. The API listens on port 8080 by default.
+
+### Customize the back office
+
+The dashboard uses the shadcn/ui `sidebar-07` layout. Replace the overview placeholders in `front/src/components/Dashboard.tsx` with project widgets. To add a section, register its navigation entry in `nav-main.tsx`, add its path in `front/src/pages/dashboard/[...section].astro`, and render its content in the dashboard.
 
 ### Run checks
 
