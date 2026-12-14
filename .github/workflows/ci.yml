@@ -6,7 +6,7 @@ on:
 env:
   # golangci-lint must be built with the same Go major as the module targets,
   # otherwise it refuses to lint. Pinning the version keeps CI reproducible.
-  GOLANGCI_LINT_VERSION: v2.12.2
+  GOLANGCI_LINT_VERSION: v2.15.0
 
 jobs:
   build:

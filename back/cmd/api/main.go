@@ -48,12 +48,12 @@ func main() {
 	}
 
 	if err := config.Bind(&cmd); err != nil {
-		fmt.Printf("command failed: %s", err.Error())
+		slog.Error("command failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
 
 	if err := cmd.Exec(); err != nil {
-		fmt.Printf("command failed: %s", err.Error())
+		slog.Error("command failed", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
 }

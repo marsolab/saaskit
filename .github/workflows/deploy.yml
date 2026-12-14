@@ -30,12 +30,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: jdx/mise-action@v5.5.0
         with:
-          go-version-file: back/go.mod
+          install_args: go
 
       - name: Build Go binary
-        run: make build-go
+        run: mise run --skip-tools build-go
 
       - name: Compute tag
         id: meta
