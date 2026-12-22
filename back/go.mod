@@ -3,7 +3,7 @@ module github.com/marsolab/saaskit/back
 go 1.27.4
 
 require (
-	github.com/clerk/clerk-sdk-go/v2 v2.11.1
+	github.com/clerk/clerk-sdk-go/v2 v2.12.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/cors v1.2.2
 	github.com/heartwilltell/hc v0.2.2
